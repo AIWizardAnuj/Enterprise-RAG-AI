@@ -1,7 +1,5 @@
 # Enterprise-RAG-AI
 
-conda create -n enterprise python=3.13 -y
+uv venv --python 3.13
 
-conda activate enterprise
-
-pip install -r requirements.txt
+uv pip install -r requirements.txt
