@@ -1,5 +1,22 @@
 {
     "python-envs.defaultEnvManager": "ms-python.python:uv",
     "python-envs.defaultPackageManager": "ms-python.python:uv",
-    "python.terminal.useEnvFile": true
+    "python.terminal.useEnvFile": true,
+    "sqltools.connections": [
+        {
+            "pgOptions": {
+                "ssl": {
+                    "rejectUnauthorized": true
+                }
+            },
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "dpg-dcebb8mgekts73b9kpk0-a.singapore-postgres.render.com",
+            "port": 5432,
+            "driver": "PostgreSQL",
+            "name": "Render Postgres",
+            "database": "enterprise_u39a",
+            "username": "enterprise_user"
+        }
+    ]
 }
