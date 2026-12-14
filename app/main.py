@@ -30,7 +30,7 @@ class Upload(BaseModel):
     filename:str=Field(min_length=1,max_length=180)
 
 class Ask(BaseModel):
-    question:str=Field(min_length=3,max_length=2000)
+    question:str=Field(min_length=2,max_length=2000)
     conversation_id:uuid.UUID|None=None
 
 class Feedback(BaseModel):
