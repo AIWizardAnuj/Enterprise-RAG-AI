@@ -1,34 +1,681 @@
-:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,Arial;background:#0b1020;color:#e9eefb}*{box-sizing:border-box}body{margin:0}.shell{display:flex;min-height:100vh}.sidebar{width:255px;flex-shrink:0;background:#10182c;border-right:1px solid #26334b;padding:30px 18px;display:flex;flex-direction:column}.logo{font-size:27px;color:#8de4dc;font-weight:800;letter-spacing:3px;margin-bottom:55px}.logo span{color:#fff}.logo small{display:block;font-size:10px;color:#8193af;letter-spacing:2px;margin-left:32px}.eyebrow{font-size:11px;letter-spacing:2px;color:#8194b2;font-weight:700;margin:8px 12px 18px}.nav{border:0;background:transparent;color:#9fb1ce;text-align:left;padding:14px;border-radius:11px;cursor:pointer;font-size:14px}.nav.active,.nav:hover{background:#203047;color:#b8fff2}.sidebottom{margin-top:auto;border-top:1px solid #26334b;padding-top:20px;font-size:12px;color:#b5c5df}.sidebottom button{display:block;margin-top:10px}main{flex:1;max-width:1150px;margin:auto;width:100%;padding:40px 6%}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:35px}h1{font-size:27px;margin:0 0 5px}h2{font-size:21px}.pill{border:1px solid #2b655c;background:#15352f;color:#a5f4c7;border-radius:30px;padding:10px 16px;font-size:12px}.panel{background:#111b30;border:1px solid #263550;border-radius:22px;min-height:620px;padding:32px;display:flex;flex-direction:column}.hidden{display:none!important}.hero{text-align:center;margin:35px auto 20px}.spark{font-size:46px;color:#72e5d2}.hero p,.panel p{color:#9aaccc}.suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:25px}button{cursor:pointer;border:1px solid #3b516e;background:#202f47;color:#dceafa;border-radius:10px;padding:11px 14px}button:hover{border-color:#6de4cf}button[type=submit],#signIn{background:#5fd5bf;color:#071c24;border:0;font-weight:700}.composer{display:flex;align-items:end;gap:12px;margin-top:auto;background:#1a2941;border:1px solid #344d6c;padding:12px;border-radius:16px}textarea{flex:1;resize:vertical;background:transparent;color:white;border:0;outline:0;font:inherit}.hint{text-align:center;font-size:11px;color:#758ba8;margin-top:14px}.message{max-width:850px;margin:18px 0;padding:17px 20px;border-radius:15px;background:#1a2a44;line-height:1.7;white-space:pre-wrap}.message.user{margin-left:auto;background:#193f46}.sources{font-size:12px;color:#a8c3dc;margin-top:10px}.sources details{margin:6px 0}.sources summary{cursor:pointer}#uploadForm{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}input{background:#1b2a42;border:1px solid #344d6c;color:#e7f3ff;padding:12px;border-radius:10px}#docs{line-height:2.4}#toast{position:fixed;bottom:22px;right:22px;background:#263d4d;padding:14px 18px;border-radius:10px;display:none}pre{white-space:pre-wrap;color:#b9e9df}@media(max-width:760px){.shell{display:block}.sidebar{width:100%;padding:16px;display:block}.logo{margin-bottom:15px}.nav{display:inline-block;padding:9px}main{padding:20px 12px}.panel{padding:18px;min-height:70vh}header{display:block}.pill{display:inline-block;margin-top:15px}}
+/* === Dark Glassmorphism Theme (Obsidian Frosted Glass) === */
+:root {
+  --bg-obsidian: #070709;
+  --glass-surface: rgba(255, 255, 255, 0.035);
+  --glass-surface-hover: rgba(255, 255, 255, 0.065);
+  --glass-elevated: rgba(24, 24, 29, 0.65);
+  --glass-input: rgba(12, 12, 15, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-border-strong: rgba(255, 255, 255, 0.22);
+  --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.78);
+  --text-main: #f4f4f6;
+  --text-muted: #9ca3af;
+  --text-dim: #6b7280;
+  --accent: #e2e8f0;
+  --accent-glow: rgba(255, 255, 255, 0.16);
+  --danger: #f87171;
+  --blur-lg: blur(26px) saturate(135%);
+  --blur-md: blur(18px) saturate(125%);
+}
 
-.section-header{display:flex;align-items:start;justify-content:space-between;gap:14px;flex-wrap:wrap}.approval-card{border:1px solid #344d6c;background:#18263c;border-radius:14px;padding:18px;margin:14px 0}.approval-header{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}.approval-header strong{overflow-wrap:anywhere}.approval-status{font-size:12px;text-transform:capitalize;border-radius:20px;padding:5px 11px;background:#34435d}.approval-status.pending{background:#574526;color:#ffe6a2}.approval-status.approved{background:#164c3d;color:#adf5c9}.approval-status.rejected{background:#572b35;color:#ffc3c9}.approval-actions{display:flex;gap:12px;margin-top:12px}.approve-button{background:#256e59;color:white}.reject-button{background:#753443;color:white}button:disabled{opacity:.5;cursor:not-allowed}#approvalSummary{color:#b9e9df;margin:12px 0}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-/* Chat viewport: keep the composer visible and scroll messages internally. */
-#chatView {
-  height: min(780px, calc(100dvh - 175px));
-  min-height: 460px;
+html,
+body {
+  height: 100vh;
+  background-color: var(--bg-obsidian);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  line-height: 1.55;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Ambient dark spheres & light gradients behind the frosted glass */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::before {
+  width: 520px;
+  height: 520px;
+  top: -110px;
+  left: 22%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(140, 145, 160, 0.05) 38%,
+    rgba(10, 10, 12, 0) 72%
+  );
+  filter: blur(8px);
+}
+
+body::after {
+  width: 600px;
+  height: 600px;
+  bottom: -140px;
+  right: 8%;
+  background: radial-gradient(
+    circle at 30% 30%,
+    rgba(255, 255, 255, 0.10) 0%,
+    rgba(110, 115, 130, 0.04) 42%,
+    rgba(10, 10, 12, 0) 74%
+  );
+  filter: blur(12px);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* === Custom Sleek Dark Scrollbars === */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+/* === App Shell & Frosted Sidebar === */
+.shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.03), transparent 65%);
+}
+
+.sidebar {
+  width: 256px;
+  flex-shrink: 0;
+  background: rgba(14, 14, 18, 0.62);
+  backdrop-filter: var(--blur-lg);
+  -webkit-backdrop-filter: var(--blur-lg);
+  border-right: 1px solid var(--glass-border);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  gap: 6px;
+}
+
+.logo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin-bottom: 24px;
+  padding: 0 10px;
+}
+
+.logo small {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.eyebrow {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  padding: 0 12px 6px;
+}
+
+.nav {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.nav:hover {
+  background: var(--glass-surface);
+  color: var(--text-main);
+}
+
+.nav.active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%);
+  color: #ffffff;
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--glass-highlight), 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.sidebottom {
+  margin-top: auto;
+  font-size: 0.74rem;
+  color: var(--text-dim);
+  padding: 12px 10px 0;
+  border-top: 1px solid var(--glass-border);
+}
+
+/* === Main Workspace Area === */
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 22px 32px;
+  position: relative;
+}
+
+/* Subtle floating dark glass orb behind the main card for realistic refraction */
+main::before {
+  content: "";
+  position: fixed;
+  width: 340px;
+  height: 340px;
+  top: 24%;
+  right: 18%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 30% 28%,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(85, 88, 100, 0.06) 35%,
+    rgba(10, 10, 12, 0) 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+main > header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+
+main > header .eyebrow {
+  padding: 0 0 3px;
+  color: var(--text-muted);
+}
+
+main > header h1 {
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+/* === Main Frosted Glass Card Container === */
+.panel {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.055) 0%,
+    rgba(255, 255, 255, 0.02) 55%,
+    rgba(255, 255, 255, 0.035) 100%
+  );
+  backdrop-filter: var(--blur-lg);
+  -webkit-backdrop-filter: var(--blur-lg);
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--glass-border-strong);
+  border-radius: 20px;
+  padding: 24px;
+  width: 100%;
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+/* === ChatGPT-Style Full-Height Glass Chat View === */
+#chatView:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  width: 100%;
+  padding: 20px 24px 18px;
   overflow: hidden;
 }
-#chatView #messages {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #52718b #111b30;
-  padding: 6px 8px 12px 0;
+
+#chatView .hero {
+  text-align: center;
+  padding: 24px 16px 16px;
+  margin: auto 0;
 }
-#chatView #messages::-webkit-scrollbar { width: 9px; }
-#chatView #messages::-webkit-scrollbar-track { background: #111b30; }
-#chatView #messages::-webkit-scrollbar-thumb { background: #52718b; border-radius: 10px; }
-#chatView .composer { flex-shrink: 0; margin-top: 12px; }
-#chatView .hint, #chatView #newChat { flex-shrink: 0; }
-#chatView .hero { flex-shrink: 0; margin: 12px auto; }
-#chatView .message { overflow-wrap: anywhere; }
-@media (max-width: 760px) {
-  #chatView { height: calc(100dvh - 190px); min-height: 400px; }
-  #chatView .hero { margin: 5px auto; }
-  #chatView .hero .spark { font-size: 30px; }
-  #chatView .hero h2 { font-size: 17px; }
-  #chatView .suggestions { margin-top: 10px; }
+
+#chatView.has-messages .hero {
+  display: none;
+}
+
+.spark {
+  font-size: 2rem;
+  color: #ffffff;
+  text-shadow: 0 0 24px rgba(255, 255, 255, 0.45);
+  margin-bottom: 12px;
+}
+
+.hero h2 {
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin-bottom: 8px;
+  color: #ffffff;
+}
+
+.hero p {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  margin-bottom: 22px;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.suggestions button {
+  background: rgba(255, 255, 255, 0.045);
+  backdrop-filter: var(--blur-md);
+  -webkit-backdrop-filter: var(--blur-md);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  color: var(--text-main);
+  padding: 9px 15px;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.suggestions button:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--glass-border-strong);
+  transform: translateY(-1px);
+}
+
+#newChat {
+  align-self: flex-end;
+  width: auto;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  color: var(--text-main);
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+  transition: all 0.18s ease;
+}
+
+#newChat:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--glass-border-strong);
+}
+
+/* Scrollable Conversation Feed */
+#messages {
+  flex: 1;
+  min-height: 0;
+  max-height: none !important;
+  height: auto !important;
+  overflow-y: auto;
+  padding: 12px 10%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.message {
+  padding: 15px 19px;
+  border-radius: 16px;
+  font-size: 0.94rem;
+  line-height: 1.62;
+  white-space: pre-wrap;
+  word-break: break-word;
+  backdrop-filter: var(--blur-md);
+  -webkit-backdrop-filter: var(--blur-md);
+}
+
+.message.user {
+  align-self: flex-end;
+  max-width: 78%;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.06) 100%);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-highlight), 0 10px 24px rgba(0, 0, 0, 0.4);
+  color: #ffffff;
+}
+
+.message.assistant {
+  align-self: flex-start;
+  width: 100%;
+  max-width: 100%;
+  background: rgba(15, 15, 19, 0.58);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), 0 10px 28px rgba(0, 0, 0, 0.45);
+  color: var(--text-main);
+}
+
+/* Citations & Feedback Inside Assistant Messages */
+.sources {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sources details {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.83rem;
+}
+
+.sources summary {
+  cursor: pointer;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.sources p {
+  margin-top: 6px;
+  color: var(--text-muted);
+}
+
+.message.assistant > button {
+  margin-top: 12px;
+  margin-right: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+  color: var(--text-muted);
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 0.79rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.message.assistant > button:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--glass-border-strong);
+}
+
+/* Bottom Frosted Chat Composer */
+#chatForm {
+  width: 100%;
+  max-width: 900px;
+  margin: 12px auto 0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  background: var(--glass-input);
+  backdrop-filter: var(--blur-lg);
+  -webkit-backdrop-filter: var(--blur-lg);
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--glass-border-strong);
+  border-radius: 16px;
+  padding: 11px 14px;
+  box-shadow: var(--glass-highlight), 0 14px 32px rgba(0, 0, 0, 0.55);
+  flex-shrink: 0;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#chatForm:focus-within {
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow: var(--glass-highlight), 0 0 0 3px rgba(255, 255, 255, 0.05), 0 16px 36px rgba(0, 0, 0, 0.65);
+}
+
+#question {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.95rem;
+  resize: none;
+  min-height: 24px;
+  max-height: 140px;
+  outline: none;
+}
+
+#question::placeholder {
+  color: var(--text-dim);
+}
+
+#chatForm button[type="submit"] {
+  background: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+  color: #09090b;
+  border: none;
+  border-radius: 11px;
+  padding: 9px 18px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(255, 255, 255, 0.16);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+#chatForm button[type="submit"]:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+/* === Scrollable Secondary Views (Documents, Approvals, Metrics) === */
+#docsView:not(.hidden),
+#approvalView:not(.hidden),
+#adminView:not(.hidden) {
+  overflow-y: auto;
+  max-height: calc(100vh - 118px);
+}
+
+#docsView h2,
+#approvalView h2,
+#adminView h2 {
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+#docsView > p {
+  color: var(--text-muted);
+  margin-bottom: 18px;
+  font-size: 0.9rem;
+}
+
+#uploadForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+#uploadForm input[type="file"] {
+  background: var(--glass-input);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  color: var(--text-main);
+}
+
+#uploadForm button,
+#refreshApprovals {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.18s ease;
+}
+
+#uploadForm button:hover,
+#refreshApprovals:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--glass-border-strong);
+}
+
+#docs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#docs > div {
+  padding: 13px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  color: var(--text-main);
+}
+
+/* === Approvals View === */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+#approvalSummary {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  margin-bottom: 14px;
+}
+
+#approvalList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.approval-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.approval-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.approval-status {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--glass-border);
+}
+
+.approval-card p {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 10px;
+}
+
+.approval-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.approve-button {
+  background: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+  color: #09090b;
+  border: none;
+  padding: 7px 16px;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reject-button {
+  background: rgba(248, 113, 113, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: var(--danger);
+  padding: 7px 16px;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* === Metrics View === */
+#metrics,
+#guardrailMetrics {
+  background: rgba(10, 10, 13, 0.65);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 16px;
+  overflow-x: auto;
+  font-size: 0.84rem;
+  color: #e4e4e7;
+  margin-top: 12px;
+}
+
+/* === Frosted Glass Toast Notification === */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: rgba(20, 20, 26, 0.82);
+  backdrop-filter: var(--blur-lg);
+  -webkit-backdrop-filter: var(--blur-lg);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-highlight), 0 16px 36px rgba(0, 0, 0, 0.65);
+  color: #ffffff;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  display: none;
+  z-index: 1000;
 }

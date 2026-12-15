@@ -3,6 +3,7 @@ import logging
 import time
 from functools import lru_cache
 from pinecone import Pinecone, ServerlessSpec
+from pinecone.exceptions import PineconeApiException
 from app.config import settings
 
 
@@ -40,20 +41,42 @@ def index():
                          'Use a different index name or matching EMBED_DIM.')
     if str(info.metric).lower() != 'cosine':
         raise ValueError(f'Pinecone index {name} must use cosine metric, got {info.metric}')
+
     deadline = time.monotonic() + s.pinecone_ready_timeout
-    while not pc.describe_index(name).status['ready']:
+    while True:
+        desc = pc.describe_index(name)
+        if desc.status.get('ready') and getattr(desc, 'host', None):
+            idx = pc.Index(host=desc.host)
+            try:
+                idx.describe_index_stats()
+                log.info('Pinecone index %s data plane ready (%s)', name, desc.host)
+                return idx
+            except PineconeApiException as api_exc:
+                if api_exc.status == 401 and 'Not ready' in str(api_exc.body):
+                    log.info('Waiting for Pinecone data-plane Envoy proxy on %s...', name)
+                else:
+                    raise
         if time.monotonic() >= deadline:
             raise TimeoutError(f'Pinecone index {name} was not ready within {s.pinecone_ready_timeout}s')
         time.sleep(3)
-    log.info('Pinecone index %s ready', name)
-    return pc.Index(name)
+
 
 def namespace(tenant):
     return 'tenant-' + tenant
 
+
 @trace("upsert")
 def upsert(tenant, records):
-    return index().upsert(vectors=records, namespace=namespace(tenant))
+    idx = index()
+    for attempt in range(5):
+        try:
+            return idx.upsert(vectors=records, namespace=namespace(tenant))
+        except PineconeApiException as api_exc:
+            if api_exc.status == 401 and 'Not ready' in str(api_exc.body) and attempt < 4:
+                time.sleep(3)
+                continue
+            raise
+
 
 @trace("search")
 def search(tenant, vector, groups, owner, limit=5):
@@ -63,6 +86,7 @@ def search(tenant, vector, groups, owner, limit=5):
                            namespace=namespace(tenant), filter=acl)
     return [{'id': m.id, 'score': m.score, 'metadata': m.metadata or {}}
             for m in result.matches]
+
 
 def delete_document(tenant, ids):
     if ids:
