@@ -33,7 +33,13 @@ const api = async (path, options = {}) => {
     ...options,
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
   });
-  const data = await res.json();
+  const text = await res.text();
+  let data = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    throw Error(text ? text.slice(0, 200) : `Request failed (${res.status})`);
+  }
   if (!res.ok) {
     const detail = Array.isArray(data.detail)
       ? data.detail.map(e => e.msg).join(', ')
@@ -65,42 +71,128 @@ $('adminTab').onclick = () => view('admin');
 $('approvalTab').onclick = () => view('approval');
 $('refreshApprovals').onclick = loadApprovals;
 
+function appendSourcesAndFeedback(el, sources = []) {
+  if (!sources.length) return;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'sources';
+  sources.forEach(s => {
+    const d = document.createElement('details');
+    const title = document.createElement('summary');
+    const pagePart = s.page !== undefined ? ` — page ${s.page}` : '';
+    title.textContent = `[${s.index}] ${s.title}${pagePart}`;
+    const excerpt = document.createElement('p');
+    excerpt.textContent = s.excerpt || '';
+    d.append(title, excerpt);
+    wrap.append(d);
+  });
+  el.append(wrap);
+
+  const feedback = document.createElement('button');
+  feedback.textContent = '👍 Helpful';
+  feedback.onclick = async () => {
+    try {
+      await api('/api/feedback', { method: 'POST', body: JSON.stringify({ rating: 1 }) });
+      toast('Feedback saved');
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+  el.append(feedback);
+}
+
 function addMessage(content, kind, sources = []) {
   const el = document.createElement('div');
   el.className = 'message ' + kind;
   el.textContent = content;
 
-  if (sources.length) {
-    const wrap = document.createElement('div');
-    wrap.className = 'sources';
-    sources.forEach(s => {
-      const d = document.createElement('details');
-      const title = document.createElement('summary');
-      title.textContent = `[${s.index}] ${s.title} — page ${s.page}`;
-      const excerpt = document.createElement('p');
-      excerpt.textContent = s.excerpt;
-      d.append(title, excerpt);
-      wrap.append(d);
-    });
-    el.append(wrap);
-
-    const feedback = document.createElement('button');
-    feedback.textContent = '👍 Helpful';
-    feedback.onclick = async () => {
-      try {
-        await api('/api/feedback', { method: 'POST', body: JSON.stringify({ rating: 1 }) });
-        toast('Feedback saved');
-      } catch (e) {
-        toast(e.message);
-      }
-    };
-    el.append(feedback);
-  }
+  appendSourcesAndFeedback(el, sources);
 
   const messagesEl = $('messages');
   messagesEl.append(el);
   syncChatLayout();
   messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
+  return el;
+}
+
+/**
+ * Streams a chat response from /api/chat/stream using Server-Sent Events (SSE).
+ */
+async function streamChat({
+  question,
+  conversationId: convId,
+  onStatus,
+  onMeta,
+  onDelta,
+  onReplace,
+  onDone,
+  onError
+}) {
+  const res = await fetch('/api/chat/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      question,
+      conversation_id: convId || null
+    })
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    let message = `Request failed (${res.status})`;
+    try {
+      const parsed = JSON.parse(errText);
+      message = Array.isArray(parsed.detail)
+        ? parsed.detail.map(e => e.msg).join(', ')
+        : (parsed.detail || message);
+    } catch {
+      if (errText) message = errText.slice(0, 200);
+    }
+    if (onError) onError(message);
+    return;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const frames = buffer.split('\n\n');
+    buffer = frames.pop() || '';
+
+    for (const frame of frames) {
+      if (!frame.trim()) continue;
+      let eventType = 'message';
+      let dataLine = '';
+
+      for (const line of frame.split('\n')) {
+        if (line.startsWith('event:')) {
+          eventType = line.slice(6).trim();
+        } else if (line.startsWith('data:')) {
+          dataLine += line.slice(5).trim();
+        }
+      }
+
+      if (!dataLine) continue;
+      let payload;
+      try {
+        payload = JSON.parse(dataLine);
+      } catch {
+        continue;
+      }
+
+      if (eventType === 'status' && onStatus) onStatus(payload.stage || '');
+      else if (eventType === 'meta' && onMeta) onMeta(payload);
+      else if (eventType === 'delta' && onDelta) onDelta(payload.text || '');
+      else if (eventType === 'replace' && onReplace) onReplace(payload.text || '');
+      else if (eventType === 'done' && onDone) onDone(payload);
+      else if (eventType === 'error' && onError) onError(payload.message || 'Streaming error');
+    }
+  }
 }
 
 $('question').addEventListener('keydown', e => {
@@ -117,25 +209,59 @@ $('chatForm').onsubmit = async e => {
 
   addMessage(q, 'user');
   $('question').value = '';
-  addMessage('Searching approved documents...', 'assistant');
-  const loading = $('messages').lastElementChild;
+
+  const messagesEl = $('messages');
+  const assistantEl = addMessage('Searching approved documents...', 'assistant');
+  let hasStartedStreaming = false;
 
   try {
-    const r = await api('/api/chat', {
-      method: 'POST',
-      body: JSON.stringify({ question: q, conversation_id: conversationId })
-    });
-    loading.remove();
-    addMessage(r.answer, 'assistant', r.sources);
+    await streamChat({
+      question: q,
+      conversationId,
+      onStatus: stage => {
+        if (!hasStartedStreaming) {
+          assistantEl.textContent = stage;
+        }
+      },
+      onMeta: meta => {
+        if (meta.conversation_id) {
+          conversationId = meta.conversation_id;
+          sessionStorage.setItem('Enterprise_RAG_conversation_id', conversationId);
+        }
+      },
+      onDelta: text => {
+        if (!hasStartedStreaming) {
+          assistantEl.textContent = '';
+          hasStartedStreaming = true;
+        }
+        assistantEl.textContent += text;
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      },
+      onReplace: text => {
+        assistantEl.textContent = text;
+        hasStartedStreaming = true;
+      },
+      onDone: done => {
+        if (done.conversation_id) {
+          conversationId = done.conversation_id;
+          sessionStorage.setItem('Enterprise_RAG_conversation_id', conversationId);
+        }
+        appendSourcesAndFeedback(assistantEl, done.sources || []);
 
-    if (r.status === 'pending_approval') {
-      const btn = document.createElement('button');
-      btn.textContent = 'Review approval request →';
-      btn.onclick = () => view('approval');
-      $('messages').lastElementChild.append(btn);
-    }
+        if (done.status === 'pending_approval') {
+          const btn = document.createElement('button');
+          btn.textContent = 'Review approval request →';
+          btn.onclick = () => view('approval');
+          assistantEl.append(btn);
+        }
+        messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
+      },
+      onError: message => {
+        assistantEl.textContent = message;
+      }
+    });
   } catch (err) {
-    loading.textContent = err.message;
+    assistantEl.textContent = err.message;
   }
 };
 
