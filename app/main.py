@@ -24,7 +24,7 @@ from app.vector import search
 from app.guardrails import check_input, check_output, classify_input
 from app.memory import history, save_turn, list_messages
 from worker.ingest import process_s3_key
-
+import time
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -188,6 +188,8 @@ def ask(body: Ask, p: Principal = Depends(principal)):
         if lf:
             lf.update_current_span(output=response, metadata={'cache_hit': True})
         return response
+
+    
     prior = history(p.tenant, conversation_id)
     result = chat(p, body.question, prior)
     save_turn(p.tenant, conversation_id, body.question, result['answer'])
@@ -256,6 +258,10 @@ def ask_stream(body: Ask, p: Principal = Depends(principal)):
         return StreamingResponse(cache_hit_gen(), media_type='text/event-stream', headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
     
     cleaned_question = check_input(body.question)
+    t0 = time.perf_counter()
+    prior = history(p.tenant, conversation_id)
+    print(f"[timing] db history: {time.perf_counter() - t0:.2f}s")
+    
     prior = history(p.tenant, conversation_id)
 
     def event_generator():
@@ -299,6 +305,10 @@ def ask_stream(body: Ask, p: Principal = Depends(principal)):
                 status = 'guardrail_blocked'
                 final_sources = []
                 yield _sse('replace', {'text': checked_answer})
+
+            t1 = time.perf_counter()
+            save_turn(p.tenant, conversation_id, body.question, checked_answer)
+            print(f"[timing] db save_turn: {time.perf_counter() - t1:.2f}s")
 
             save_turn(p.tenant, conversation_id, body.question, checked_answer)
 
