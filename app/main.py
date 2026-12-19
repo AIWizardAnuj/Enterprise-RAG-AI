@@ -131,6 +131,7 @@ def complete_upload(body: CompleteUpload, p: Principal = Depends(principal)):
         raise HTTPException(409, 'Already processing')
     try:
         process_s3_key(row['s3_key'])
+        bump_tenant_version(p.tenant)
     except Exception as exc:
         raise HTTPException(502, 'Ingestion failed. Check server logs and document status.') from exc
     return {'status': 'ready'}
@@ -180,7 +181,13 @@ def ask(body: Ask, p: Principal = Depends(principal)):
             'approval_id': str(row['id']),
             'conversation_id': str(conversation_id),
         }
-
+    model_id = settings().bedrock_chat_model
+    cached = get_cached_answer(p.tenant, list(p.groups), body.question, model_id)
+    if cached:
+        response = {**cached, 'conversation_id': str(conversation_id), 'cache_hit': True}
+        if lf:
+            lf.update_current_span(output=response, metadata={'cache_hit': True})
+        return response
     prior = history(p.tenant, conversation_id)
     result = chat(p, body.question, prior)
     save_turn(p.tenant, conversation_id, body.question, result['answer'])
@@ -193,6 +200,8 @@ def ask(body: Ask, p: Principal = Depends(principal)):
     response = {**result, 'conversation_id': str(conversation_id)}
     if lf:
         lf.update_current_span(output=response)
+    if result.get('status', 'ok') == 'ok':
+        set_cached_answer(p.tenant, list(p.groups), body.question, model_id, result)
     return response
 
 
@@ -232,7 +241,20 @@ def ask_stream(body: Ask, p: Principal = Depends(principal)):
             yield _sse('done', {'status': 'pending_approval', 'sources': [], 'conversation_id': str(conversation_id)})
 
         return StreamingResponse(hitl_gen(), media_type='text/event-stream', headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
+    
+    model_id = settings().bedrock_chat_model
+    cached = get_cached_answer(p.tenant, list(p.groups), body.question, model_id)
+    if cached:
+        if lf:
+            lf.update_current_span(output={**cached, 'cache_hit': True}, metadata={'cache_hit': True})
 
+        def cache_hit_gen():
+            yield _sse('meta', {'conversation_id': str(conversation_id), 'sources': cached.get('sources', []), 'status': 'ok', 'cache_hit': True})
+            yield _sse('delta', {'text': cached.get('answer', '')})
+            yield _sse('done', {'status': 'ok', 'sources': cached.get('sources', []), 'conversation_id': str(conversation_id), 'cache_hit': True})
+
+        return StreamingResponse(cache_hit_gen(), media_type='text/event-stream', headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
+    
     cleaned_question = check_input(body.question)
     prior = history(p.tenant, conversation_id)
 
@@ -279,6 +301,15 @@ def ask_stream(body: Ask, p: Principal = Depends(principal)):
                 yield _sse('replace', {'text': checked_answer})
 
             save_turn(p.tenant, conversation_id, body.question, checked_answer)
+
+            if status == 'ok':
+                set_cached_answer(
+                    p.tenant,
+                    list(p.groups),
+                    body.question,
+                    model_id,
+                    {'answer': checked_answer, 'sources': final_sources, 'status': status},
+                )
 
             if lf:
                 lf.update_current_span(output={'answer': checked_answer, 'sources': final_sources, 'status': status})
