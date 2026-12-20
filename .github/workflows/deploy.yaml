@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  AWS_REGION: us-east-1
+  AWS_REGION: ap-southeast-2
   ECR_REPOSITORY: enterprise-rag-ai
   ECS_CLUSTER: enterprise-rag-cluster
   ECS_SERVICE: enterprise-rag-service
