@@ -1,4 +1,5 @@
 import json
+import threading
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -24,7 +25,7 @@ from app.vector import search
 from app.guardrails import check_input, check_output, classify_input
 from app.memory import history, save_turn, list_messages
 from worker.ingest import process_s3_key
-import time
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -63,6 +64,21 @@ class ApprovalDecision(BaseModel):
 
 def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+def _persist_turn_bg(tenant: str, conversation_id: uuid.UUID, question: str, answer: str,
+                     groups: list[str] | None = None, model_id: str | None = None,
+                     cache_payload: dict | None = None):
+    """Persist chat turn and populate Redis cache in the background off the SSE critical path."""
+    try:
+        save_turn(tenant, conversation_id, question, answer)
+    except Exception:
+        pass
+    if cache_payload and model_id and groups is not None:
+        try:
+            set_cached_answer(tenant, groups, question, model_id, cache_payload)
+        except Exception:
+            pass
 
 
 @app.get('/', response_class=HTMLResponse)
@@ -181,6 +197,7 @@ def ask(body: Ask, p: Principal = Depends(principal)):
             'approval_id': str(row['id']),
             'conversation_id': str(conversation_id),
         }
+
     model_id = settings().bedrock_chat_model
     cached = get_cached_answer(p.tenant, list(p.groups), body.question, model_id)
     if cached:
@@ -189,10 +206,8 @@ def ask(body: Ask, p: Principal = Depends(principal)):
             lf.update_current_span(output=response, metadata={'cache_hit': True})
         return response
 
-    
     prior = history(p.tenant, conversation_id)
     result = chat(p, body.question, prior)
-    save_turn(p.tenant, conversation_id, body.question, result['answer'])
     if result.get('answer') == 'The response was blocked by the sensitive-data output guardrail.':
         with connection() as conn:
             audit(conn, p.subject, p.tenant, 'guardrail_output_blocked', {'conversation_id': str(conversation_id)})
@@ -202,8 +217,13 @@ def ask(body: Ask, p: Principal = Depends(principal)):
     response = {**result, 'conversation_id': str(conversation_id)}
     if lf:
         lf.update_current_span(output=response)
-    if result.get('status', 'ok') == 'ok':
-        set_cached_answer(p.tenant, list(p.groups), body.question, model_id, result)
+
+    cache_payload = result if result.get('status', 'ok') == 'ok' else None
+    threading.Thread(
+        target=_persist_turn_bg,
+        args=(p.tenant, conversation_id, body.question, result['answer'], list(p.groups), model_id, cache_payload),
+        daemon=True,
+    ).start()
     return response
 
 
@@ -243,7 +263,7 @@ def ask_stream(body: Ask, p: Principal = Depends(principal)):
             yield _sse('done', {'status': 'pending_approval', 'sources': [], 'conversation_id': str(conversation_id)})
 
         return StreamingResponse(hitl_gen(), media_type='text/event-stream', headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
-    
+
     model_id = settings().bedrock_chat_model
     cached = get_cached_answer(p.tenant, list(p.groups), body.question, model_id)
     if cached:
@@ -256,12 +276,8 @@ def ask_stream(body: Ask, p: Principal = Depends(principal)):
             yield _sse('done', {'status': 'ok', 'sources': cached.get('sources', []), 'conversation_id': str(conversation_id), 'cache_hit': True})
 
         return StreamingResponse(cache_hit_gen(), media_type='text/event-stream', headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
-    
+
     cleaned_question = check_input(body.question)
-    t0 = time.perf_counter()
-    prior = history(p.tenant, conversation_id)
-    print(f"[timing] db history: {time.perf_counter() - t0:.2f}s")
-    
     prior = history(p.tenant, conversation_id)
 
     def event_generator():
@@ -306,20 +322,18 @@ def ask_stream(body: Ask, p: Principal = Depends(principal)):
                 final_sources = []
                 yield _sse('replace', {'text': checked_answer})
 
-            t1 = time.perf_counter()
-            save_turn(p.tenant, conversation_id, body.question, checked_answer)
-            print(f"[timing] db save_turn: {time.perf_counter() - t1:.2f}s")
+            cache_payload = (
+                {'answer': checked_answer, 'sources': final_sources, 'status': status}
+                if status == 'ok'
+                else None
+            )
 
-            save_turn(p.tenant, conversation_id, body.question, checked_answer)
-
-            if status == 'ok':
-                set_cached_answer(
-                    p.tenant,
-                    list(p.groups),
-                    body.question,
-                    model_id,
-                    {'answer': checked_answer, 'sources': final_sources, 'status': status},
-                )
+            # Save to PostgreSQL and Redis in the background so `done` is sent immediately
+            threading.Thread(
+                target=_persist_turn_bg,
+                args=(p.tenant, conversation_id, body.question, checked_answer, list(p.groups), model_id, cache_payload),
+                daemon=True,
+            ).start()
 
             if lf:
                 lf.update_current_span(output={'answer': checked_answer, 'sources': final_sources, 'status': status})

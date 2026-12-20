@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     pinecone_cloud:str='aws'
     pinecone_region:str='us-east-1'
     pinecone_ready_timeout:int=180
+    pinecone_host: str | None = None
     min_relevance:float=0.25
     hitl_enabled:bool=True
     memory_turns:int=6
