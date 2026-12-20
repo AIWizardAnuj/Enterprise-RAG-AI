@@ -18,3 +18,5 @@ langfuse>=3.0.0
 # Redis Caching
 
 redis==8.2.1
+
+psycopg-pool
