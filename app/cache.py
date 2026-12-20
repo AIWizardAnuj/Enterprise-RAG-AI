@@ -16,7 +16,7 @@ def get_redis():
         return None
     if _client is None:
         try:
-            _client = redis.from_url(url, decode_responses=True, socket_connect_timeout=1)
+            _client = _client = redis.from_url(url, decode_responses=True, socket_connect_timeout=5)
             _client.ping()
         except Exception:
             log.warning("Redis unavailable; continuing without cache")
