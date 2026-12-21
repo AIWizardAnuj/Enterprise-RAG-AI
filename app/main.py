@@ -1,8 +1,10 @@
 import json
+import re
 import threading
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Optional
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -60,6 +62,31 @@ class CompleteUpload(BaseModel):
 
 class ApprovalDecision(BaseModel):
     approve: bool
+
+
+# Greeting / small-talk fast path (zero Redis / Pinecone / Bedrock calls)
+_SMALL_TALK_RE = re.compile(
+    r"^(hi+|hello+|hey+|hii+|yo|hola|namaste|"
+    r"good\s+(morning|afternoon|evening|night)|"
+    r"thanks|thank\s+you(\s+so\s+much)?|thx|ty|"
+    r"ok|okay|cool|great|awesome|got\s+it|"
+    r"bye|goodbye|see\s+you)[\s!.?]*$",
+    re.IGNORECASE,
+)
+
+
+def get_small_talk_reply(query: str) -> Optional[str]:
+    text = query.strip()
+    if not _SMALL_TALK_RE.match(text):
+        return None
+    lower = text.lower()
+    if any(w in lower for w in ("thank", "thx", "ty")):
+        return "You're welcome! Let me know if you have any other questions about your knowledge base."
+    if any(w in lower for w in ("bye", "goodbye", "see you")):
+        return "Goodbye! Feel free to come back anytime."
+    if any(w in lower for w in ("ok", "okay", "cool", "great", "awesome", "got it")):
+        return "Glad to help! Ask another question whenever you're ready."
+    return "Hi! Ask me anything about your uploaded organization documents."
 
 
 def _sse(event: str, data: dict) -> str:
@@ -183,6 +210,21 @@ def ask(body: Ask, p: Principal = Depends(principal)):
         with connection() as conn:
             audit(conn, p.subject, p.tenant, 'guardrail_input_blocked', {'reason': reason})
         raise HTTPException(400, f'Input guardrail blocked this request ({reason}).')
+
+    # Greeting / small-talk fast-path
+    quick_reply = get_small_talk_reply(body.question)
+    if quick_reply:
+        response = {
+            'answer': quick_reply,
+            'sources': [],
+            'status': 'ok',
+            'conversation_id': str(conversation_id),
+            'cache_tier': 'greeting',
+        }
+        if lf:
+            lf.update_current_span(output=response, metadata={'cache_tier': 'greeting'})
+        return response
+
     if settings().hitl_enabled and any(x in body.question.lower() for x in ('delete', 'export', 'send to', 'update policy')):
         with connection() as conn:
             row = conn.execute(
@@ -246,6 +288,22 @@ def ask_stream(body: Ask, p: Principal = Depends(principal)):
         with connection() as conn:
             audit(conn, p.subject, p.tenant, 'guardrail_input_blocked', {'reason': reason})
         raise HTTPException(400, f'Input guardrail blocked this request ({reason}).')
+
+    # Greeting / small-talk fast-path (skips Redis, Pinecone, and Bedrock)
+    quick_reply = get_small_talk_reply(body.question)
+    if quick_reply:
+        if lf:
+            lf.update_current_span(
+                output={'answer': quick_reply, 'sources': [], 'status': 'ok', 'cache_tier': 'greeting'},
+                metadata={'cache_tier': 'greeting'},
+            )
+
+        def greeting_gen():
+            yield _sse('meta', {'conversation_id': str(conversation_id), 'sources': [], 'status': 'ok', 'cache_tier': 'greeting'})
+            yield _sse('delta', {'text': quick_reply})
+            yield _sse('done', {'status': 'ok', 'sources': [], 'conversation_id': str(conversation_id), 'cache_tier': 'greeting'})
+
+        return StreamingResponse(greeting_gen(), media_type='text/event-stream', headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
 
     # HITL approval fast-path (non-streamed response)
     if settings().hitl_enabled and any(x in body.question.lower() for x in ('delete', 'export', 'send to', 'update policy')):
