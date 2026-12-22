@@ -10,7 +10,6 @@ uv pip install -r requirements.txt
 
 **Production-ready, multi-tenant Retrieval-Augmented Generation platform deployed on AWS ECS Fargate behind Amazon CloudFront.**
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-CloudFront%20HTTPS-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white)]
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![AWS Bedrock](https://img.shields.io/badge/AWS-Bedrock%20%7C%20ECS%20Fargate-232F3E?style=for-the-badge&logo=amazonaws&logoColor=white)](https://aws.amazon.com/bedrock/)
@@ -23,6 +22,14 @@ uv pip install -r requirements.txt
 </div>
 
 ---
+
+<div align="center">
+
+**Multi-tenancy · SSE Streaming · Guardrails · HITL Approvals · Observability · Ragas Eval · CI/CD**
+
+[Overview](#overview) · [Architecture](#system-architecture) · [Benchmarks](#evaluation--benchmarks) · [API](#api-endpoints) · [CI/CD Deployment](#aws-cicd-deployment-architecture) · [Quick Start](#getting-started)
+
+</div>
 
 ## Overview
 
@@ -44,10 +51,58 @@ Rather than a basic local prototype, the entire system runs containerized on **A
 - **Modern Dark Glassmorphism UI:** Wide, ChatGPT-style conversational interface with real-time token streaming and upload history tracking.
 
 ---
+## System Architecture
+
+```mermaid
+flowchart TB
+    Browser["Browser<br/>(Dark Glassmorphism UI)"] -->|HTTPS SSE / Upload| CF["Amazon CloudFront<br/>(CDN Edge)"]
+    CF --> API["AWS ECS Fargate<br/>(FastAPI Container)"]
+
+    API --> Guard["Tier-0 Fast Path &<br/>Deterministic Guardrails"]
+    API --> Redis[("Upstash Redis<br/>(Exact-Match Cache)")]
+    API --> S3["Amazon S3<br/>(Presigned Uploads)"]
+    S3 --> Worker["Ingestion Worker<br/>(worker/ingest.py)"]
+
+    Guard --> RAG["RAG Engine<br/>(app/rag.py)"]
+    Worker --> TitanEmbed["Amazon Titan<br/>Embeddings v2"]
+    TitanEmbed --> Pinecone[("Pinecone Vector DB<br/>(1024-dim, cosine)")]
+
+    RAG --> Pinecone
+    RAG --> Bedrock["AWS Bedrock<br/>(converse_stream)"]
+    RAG --> PG[("PostgreSQL<br/>(Metadata, HITL, Logs)")]
+
+    API -.-> Langfuse["Langfuse<br/>(Traces & Latency)"]
+    RAG -.-> Ragas["Ragas Eval<br/>(0.87 Faithfulness)"]
+
+
+```
+>Ingestion note: Direct browser-to-S3 uploads use presigned URLs, and worker/ingest.py chunks, embeds with Titan v2, and upserts vectors into Pinecone. For high-volume production traffic, decouple ingestion into an asynchronous queue/job service.
+---
+
+## AWS CI/CD deployment architecture
+
+```mermaid
+flowchart LR
+    Dev["Developer"] -->|Git push to main| Repo["GitHub<br/>repository"]
+    Repo -->|Trigger| GHA["GitHub Actions"]
+
+    GHA --> CI["CI: source<br/>checks / tests"]
+    CI --> CD["CD: Docker<br/>build"]
+    CD -->|Push versioned image| ECR["Amazon ECR"]
+
+    GHA -->|Deploy job| ECS["Amazon ECS Fargate<br/>(Rolling Deploy)"]
+    ECR -->|Pull image| ECS
+
+    ECS --> Container["Docker Container:<br/>FastAPI + UI"]
+    Container --> Services[("Bedrock · S3 · Pinecone<br/>PostgreSQL · Redis · Langfuse")]
+
+```
+>*Deployment flow:* A commit to main triggers GitHub Actions. The CI job runs checks/tests; the delivery job builds and pushes a versioned Docker image to Amazon ECR. The deployment job updates the AWS ECS Fargate task definition, pulls the new image, and performs a rolling container swap behind Amazon CloudFront.
+
 
 ## Architecture
 
-![Enterprise RAG AI Architecture](docs/architecture.png)
+![Enterprise RAG AI Architecture](docs/architecture_diagram.png)
 
 ### Request & Data Flow
 1. **Client & Edge:** User chats via **SSE** or uploads documents directly to **Amazon S3** using presigned URLs, routed through **Amazon CloudFront (HTTPS)**.
@@ -58,6 +113,83 @@ Rather than a basic local prototype, the entire system runs containerized on **A
 6. **CI/CD:** **GitHub Actions** builds the Docker image, pushes to ECR, and deploys updated tasks to **ECS Fargate**.
 
 ---
+
+## System Architecture
+
+The application follows this end-to-end production flow:
+
+```text
+Browser (Dark Glassmorphism Web UI)
+|
+| HTTPS Chat (SSE) / Direct Document Upload / Approval Action
+v
+Amazon CloudFront (CDN Edge & HTTPS Termination)
+|
+v
+AWS ECS Fargate (FastAPI Application Cluster)
+|
++---> Auth / Multi-Tenant Context (Principal scoping)
+|
++---> Tier-0 Fast Path (Zero-cost greeting & small-talk short-circuit)
+|
++---> Deterministic Input & Output Guardrails (app/guardrails.py)
+|
++---> Upstash Redis Cache
+|     +---> Tenant-scoped exact-match lookup (0.39s avg hit)
+|     +---> Versioned invalidation on doc changes (bump_tenant_version)
+|
++---> RAG Orchestration Engine (app/rag.py & app/graph.py)
+|     |
+|     +---> Pinecone Vector DB (1024-dim cosine, tenant namespaces)
+|     +---> Memory / Conversation History (PostgreSQL persistence)
+|     +---> HITL Approval Workflow (/api/approvals human review)
+|     +---> AWS Bedrock (SSE streaming via converse_stream)
+|           +---> Chat LLM (Bedrock Converse)
+|           +---> Amazon Titan Text Embeddings v2 (1024-dim)
+|
++---> Amazon S3 (Direct Presigned URL Uploads)
+|     |
+|     v
+|     Background Ingestion Worker (worker/ingest.py)
+|     +---> S3 Download -> Chunking -> Titan Embeddings -> Pinecone Upsert
+|
++---> PostgreSQL Database (infra/schema.sql)
+|     +---> Multi-tenant Metadata
+|     +---> Conversation Messages
+|     +---> HITL Approvals
+|     +---> Audit Log Events
+|
++---> Observability & Evaluation
+      +---> Langfuse (Trace logging, cache hit/miss, latency metrics)
+      +---> Ragas (scripts/eval_rag.py: 0.87 Faithfulness | 0.68 Recall | 0.59 Relevancy)
+
+```
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Production health check for ECS / CloudFront |
+| `POST` | `/api/chat` | SSE streaming RAG chat (`converse_stream`) with Redis cache |
+| `POST` | `/api/upload-url` | Generates direct browser-to-S3 presigned upload URL |
+| `GET` | `/api/documents` | Lists tenant-scoped uploaded documents & ingestion status |
+| `POST` | `/api/approvals` | Admin HITL document approval & tenant cache invalidation |
+| `GET` | `/api/docs` | Interactive OpenAPI / Swagger UI documentation |
+
+
+## CI/CD Pipeline (GitHub Actions)
+```bash
+
+git push origin main
+|
++---> GitHub Actions Workflow
+      +---> Build Docker image (Dockerfile)
+      +---> Push image to Amazon ECR
+      +---> Update ECS Fargate task definition & trigger rolling deploy
+      +---> Live HTTPS endpoint updated on CloudFront
+
+```
+
 
 ## Evaluation & Benchmarks
 
@@ -124,43 +256,94 @@ Enterprise-RAG-AI/
 ## Getting Started
 
 ### Prerequisites
-- Python `3.13+`
+```bash
+Python 3.13
+```
+
 - AWS account with Bedrock (`amazon.titan-embed-text-v2:0` + chat model) & S3 access
 - Pinecone, PostgreSQL, Upstash Redis, and Langfuse credentials
 
 ### 1. Clone & Install
+Clone the repository
 ```bash
-git clone https://github.com/<your-username>/Enterprise-RAG-AI.git
+git clone https://github.com/AIWizardAnuj/Enterprise-RAG-AI.git
+```
+Change Directory
+```bash
 cd Enterprise-RAG-AI
-
+```
+Installing Virtual Environment for seperate packages installation
+```bash
 python -m venv .venv
-# Windows PowerShell
+```
+
+Windows PowerShell
+```bash
+# windows
 .venv\Scripts\Activate.ps1
 # macOS/Linux
 source .venv/bin/activate
-
+```
+Install all dependencies at once
+```bash
 pip install -r requirements.txt
-
 ```
 ### 2. Configure Environment
-```bash
-Copy .env.example to .env and populate your credentials:
 
-cp .env.example .env
+Copy .env.example to .env and give your credentials:
+```ini
+AWS_REGION=ap-southeast-1
+S3_BUCKET=your-private-document-bucket
+BEDROCK_EMBED_MODEL=amazon.titan-embed-text-v2:0
+BEDROCK_CHAT_MODEL=amazon.nova-lite-v1:0
+EMBED_DIM=1024
 
+PINECONE_API_KEY=your-pinecone-key
+PINECONE_INDEX_NAME=enterprise-rag-ai
+PINECONE_CLOUD=aws
+PINECONE_REGION=us-east-1
 
-Key variables include AWS_REGION, S3_BUCKET, BEDROCK_CHAT_MODEL, PINECONE_API_KEY, PINECONE_CLOUD=aws, PINECONE_REGION=us-east-1, DATABASE_URL, UPSTASH_REDIS_REST_URL, LANGFUSE_PUBLIC_KEY, and LANGFUSE_SECRET_KEY.
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
+
+HITL_ENABLED=true
+MEMORY_TURNS=6
+
+LANGFUSE_API_KEY=
+LANGFUSE_SERVICE_NAME=enterprise-rag-ai
+LANGFUSE_DISABLED=false
+LANGFUSE_CAPTURE_CONTENT=false
 ```
+
 ### 3. Initialize Database & Run Locally
 ```bash
 python scripts/init_db.py
+```
+### 4. FastAPI - Starting API Gateway
+```bash
 uvicorn app.main:app --reload
-
 ```
 
 Web UI: http://localhost:8000
 
 Swagger Docs: http://localhost:8000/api/docs
+
+### 5. Configuring S3 CORS to connect database to Cloudfront and frontend
+```bash
+[
+  {
+    "AllowedHeaders": ["*"],
+    "AllowedMethods": ["PUT"],
+    "AllowedOrigins": [
+      "http://127.0.0.1:8000",
+      "http://localhost:8000"
+      "https://<paste-from-ecs-origin>.cloudfront.net/"
+    ],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3000
+  }
+]
+```
+____________________________________________________________________________
 
 ### Running the Ragas Evaluation
 
@@ -171,14 +354,16 @@ python scripts/eval_rag.py
 
 Outputs are saved locally to eval_results_scored.csv (ignored by Git via .gitignore).
 
+____________________________________________________________________________
+
 ### Roadmap
 
-[ ] Hybrid search (BM25 + dense vector) and reranking to push Context Recall past 0.85+
+- Hybrid search (BM25 + dense vector) and reranking to push Context Recall past 0.85+
+- Semantic caching layer alongside exact-match Redis caching
+- Automated Ragas regression checks inside GitHub Actions CI/CD
 
-[ ] Semantic caching layer alongside exact-match Redis caching
+____________________________________________________________________________
 
-[ ] Automated Ragas regression checks inside GitHub Actions CI/CD
+## License
 
-### License
-
-This project is licensed under the MIT License — see the LICENSE file for details.
+This project is licensed under the Apache-2.0 license [License](https://github.com/AIWizardAnuj/Enterprise-RAG-AI?tab=Apache-2.0-1-ov-file) — see the LICENSE file for details.
