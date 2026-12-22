@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Ragas evaluation artifacts
+eval_results.csv
+eval_results_scored.csv
+scripts/retry_nan.py

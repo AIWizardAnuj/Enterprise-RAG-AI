@@ -2,8 +2,8 @@
 ## 1. Create a Python environment
 
 ```powershell
-conda create -n atlas python=3.12 -y
-conda activate atlas
+conda create -n enterprise-rag-ai python=3.12 -y
+conda activate enterprise-rag-ai
 python -m pip install -r requirements.txt
 ```
 
@@ -27,7 +27,7 @@ If you already have the environment, omit `conda create` and run the last two co
 ## 4. Create the S3 bucket and add the required CORS
 
 1. Open [Amazon S3](https://console.aws.amazon.com/s3/).
-2. Select **Create bucket**, choose a globally unique bucket name such as `atlas-fde-documents-your-unique-suffix`, and use the configured AWS region.
+2. Select **Create bucket**, choose a globally unique bucket name such as `enterprise-rag-ai-documents-your-unique-suffix`, and use the configured AWS region.
 3. Leave **Block all public access** enabled and enable encryption.
 4. Open your bucket → **Permissions** → **Cross-origin resource sharing (CORS)** → **Edit**.
 5. Paste this JSON and **Save changes**:
@@ -53,7 +53,7 @@ If you already have the environment, omit `conda create` and run the last two co
 
 1. Open [Pinecone Console](https://app.pinecone.io/).
 2. Create an API key and copy it.
-3. **Do not manually create an index.** The project creates `atlas-rag-index` automatically on first indexing (or when running the optional check script).
+3. **Do not manually create an index.** The project creates `enterprise-rag-ai-index` automatically on first indexing (or when running the optional check script).
 4. The index configuration is **dense vectors, dimension 1024, cosine metric, serverless AWS `us-east-1`**.
 5. Your account must allow index creation and have sufficient quota.
 
@@ -76,10 +76,10 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOSTNAME/DATABASE?sslmode=require
 https://www.glassflow.ai/rius
 
 ```dotenv
-RIUS_API_KEY = ""
-RIUS_SERVICE_NAME=atlas-ai-enterprise
-RIUS_DISABLED=false
-RIUS_CAPTURE_CONTENT=false
+Langfuse_API_KEY = ""
+LANGFUSE_SERVICE_NAME=enterprise-rag-ai
+LANGFUSE_DISABLED=false
+LANGFUSE_CAPTURE_CONTENT=false
 
 ```
 
@@ -106,7 +106,7 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 
 # Pinecone (index created automatically)
 PINECONE_API_KEY=YOUR_PINECONE_API_KEY
-PINECONE_INDEX_NAME=atlas-rag-index
+PINECONE_INDEX_NAME=enterprise-rag-ai
 PINECONE_CLOUD=aws
 PINECONE_REGION=us-east-1
 PINECONE_READY_TIMEOUT=180

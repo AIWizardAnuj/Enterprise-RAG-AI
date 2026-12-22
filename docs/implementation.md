@@ -3,8 +3,8 @@
 
 ## 1 — Setup and infrastructure
 
-1. **`requirements.txt`** — Define dependencies for FastAPI, LangGraph, boto3, Pinecone, PostgreSQL, and Rius instrumentation.
-2. **`.env.example` → `.env`** — Configure AWS credentials, Bedrock models, S3 bucket, Pinecone, Render PostgreSQL, and Rius settings. Never commit `.env`.
+1. **`requirements.txt`** — Define dependencies for FastAPI, LangGraph, boto3, Pinecone, PostgreSQL, and Langfuse instrumentation.
+2. **`.env.example` → `.env`** — Configure AWS credentials, Bedrock models, S3 bucket, Pinecone, Render PostgreSQL, and Langfuse settings. Never commit `.env`.
 3. **`app/config.py`** — Centralize environment-variable loading and application configuration.
 4. **`infra/schema.sql`** — Define database tables for documents, chat history, HITL approvals, feedback, and audit events.
 5. **`app/db.py`** — Configure PostgreSQL connections and database helpers.
@@ -20,13 +20,13 @@
 12. **`app/guardrails.py`** — Implement deterministic input/output checks for prompt injection, sensitive requests, and unsafe responses.
 13. **`app/graph.py`** — Assemble the LangGraph flow: input checks → memory/retrieval → Bedrock generation → output checks, with HITL routing for sensitive actions.
 
-## 3 — Observability with GlassFlow Rius
+## 3 — Observability with Langfuse
 
-14. **`app/observability.py`** — Configure optional Rius tracing, service name, API key, and privacy-safe defaults.
+14. **`app/observability.py`** — Configure optional Langfuse tracing, service name, API key, and privacy-safe defaults.
 15. **`app/graph.py`** — Instrument LangGraph nodes to observe execution duration and errors.
 16. **`app/aws.py` and `app/vector.py`** — Add traces around Bedrock calls and Pinecone operations.
 17. **`worker/ingest.py`** — Trace document ingestion stages and failures.
-18. **Rius dashboard** — Confirm traces arrive during test runs; never expose secrets or sensitive document contents in telemetry.
+18. **Langfuse dashboard** — Confirm traces arrive during test runs; never expose secrets or sensitive document contents in telemetry.
 
 ## 4 — FastAPI and user interface
 
@@ -38,7 +38,7 @@
 ## 5 — Integration and validation
 
 23. **Amazon S3 CORS** — Allow browser PUT uploads from the exact local origins, e.g. `http://127.0.0.1:8000` and `http://localhost:8000`.
-24. **`tests/`** — Verify upload/ingestion, retrieval and citations, conversation memory, guardrails, HITL approval records, Rius traces, and scrollable chat behavior.
-25. **`docs/SETUP.md` and `docs/RIUS_OBSERVABILITY.md`** — Document credentials, setup, privacy settings, testing, and troubleshooting.
-26. **End-to-end demonstration** — Initialize the database, start FastAPI, upload a sample document, ask grounded questions, test memory/guardrails/HITL, and inspect traces in Rius.
+24. **`tests/`** — Verify upload/ingestion, retrieval and citations, conversation memory, guardrails, HITL approval records, Langfuse traces, and scrollable chat behavior.
+25. **`docs/SETUP.md` and `docs/Langfuse_OBSERVABILITY.md`** — Document credentials, setup, privacy settings, testing, and troubleshooting.
+26. **End-to-end demonstration** — Initialize the database, start FastAPI, upload a sample document, ask grounded questions, test memory/guardrails/HITL, and inspect traces in Langfuse.
 

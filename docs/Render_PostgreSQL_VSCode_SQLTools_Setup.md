@@ -21,7 +21,7 @@
 | Connect using | `Server and Port` |
 | Server Address | `dpg-dbfojtks728c738hehs0-a.oregon-postgres.render.com` |
 | Port | `5432` |
-| Database | `atlas_fde` |
-| Username | `atlas_user` |
+| Database | `` |
+| Username | `` |
 | Use password | **Ask on connect** (recommended) |
 | SSL | **Enabled / Required** (see next section) |
