@@ -102,7 +102,7 @@ flowchart LR
 
 ## Architecture
 
-![Enterprise RAG AI Architecture](docs/architecture_diagram.png)
+![Enterprise RAG AI Architecture](docs/architecture.png)
 
 ### Request & Data Flow
 1. **Client & Edge:** User chats via **SSE** or uploads documents directly to **Amazon S3** using presigned URLs, routed through **Amazon CloudFront (HTTPS)**.
