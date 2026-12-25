@@ -10,6 +10,8 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 # 1. Initialize observability BEFORE importing instrumented modules
 from app.observability import initialize, trace, set_trace_context, get_langfuse, flush
@@ -17,6 +19,9 @@ initialize()
 
 # Redis Caching
 from app.cache import get_cached_answer, set_cached_answer, bump_tenant_version
+
+# Rate Limiting
+from app.rate_limit import limiter, rate_limit_exceeded_handler
 
 from app.demo_context import Principal
 from app.auth import cognito_principal as principal
@@ -38,6 +43,12 @@ async def lifespan(app: FastAPI):
 
 BASE = Path(__file__).resolve().parent
 app = FastAPI(title='Enterprise RAG AI', docs_url='/api/docs', lifespan=lifespan)
+
+# Register rate limiter state, custom 429 handler, and middleware
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
+
 app.mount('/static', StaticFiles(directory=BASE / 'static'), name='static')
 templates = Jinja2Templates(directory=BASE / 'templates')
 
@@ -131,6 +142,7 @@ def ready():
     except Exception as exc:
         raise HTTPException(503, 'Database unavailable') from exc
 
+
 @app.get('/api/me')
 def me(p: Principal = Depends(principal)):
     return {
@@ -142,7 +154,8 @@ def me(p: Principal = Depends(principal)):
 
 
 @app.post('/api/documents/uploads')
-def create_upload(body: Upload, p: Principal = Depends(principal)):
+@limiter.limit("5/minute")
+def create_upload(request: Request, body: Upload, p: Principal = Depends(principal)):
     suffix = Path(body.filename).suffix.lower()
     if suffix not in {'.pdf', '.docx', '.txt', '.md'}:
         raise HTTPException(400, 'Allowed types: PDF, DOCX, TXT, MD')
@@ -164,8 +177,9 @@ def create_upload(body: Upload, p: Principal = Depends(principal)):
 
 
 @app.post('/api/documents/complete')
+@limiter.limit("5/minute")
 @trace('api_ingest')
-def complete_upload(body: CompleteUpload, p: Principal = Depends(principal)):
+def complete_upload(request: Request, body: CompleteUpload, p: Principal = Depends(principal)):
     set_trace_context(
         user_id=f'{p.tenant}:{p.subject}',
         session_id=str(body.document_id),
@@ -203,8 +217,9 @@ def documents(p: Principal = Depends(principal)):
 
 
 @app.post('/api/chat')
+@limiter.limit("10/minute")
 @trace('api_chat')
-def ask(body: Ask, p: Principal = Depends(principal)):
+def ask(request: Request, body: Ask, p: Principal = Depends(principal)):
     conversation_id = body.conversation_id or uuid.uuid4()
     set_trace_context(
         user_id=f'{p.tenant}:{p.subject}',
@@ -280,8 +295,9 @@ def ask(body: Ask, p: Principal = Depends(principal)):
 
 
 @app.post('/api/chat/stream')
+@limiter.limit("10/minute")
 @trace('api_chat_stream')
-def ask_stream(body: Ask, p: Principal = Depends(principal)):
+def ask_stream(request: Request, body: Ask, p: Principal = Depends(principal)):
     """SSE streaming endpoint powered by AWS Bedrock converse_stream."""
     conversation_id = body.conversation_id or uuid.uuid4()
     set_trace_context(

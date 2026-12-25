@@ -16,10 +16,12 @@ python-dotenv==1.0.1
 langfuse>=3.0.0
 
 # Redis Caching
-
 redis==8.2.1
 
 psycopg-pool
 
 # Amazon Cognito
 PyJWT[crypto] 
+
+# Rate Limit
+slowapi==0.1.10
