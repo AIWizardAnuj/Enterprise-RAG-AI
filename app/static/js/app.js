@@ -1,7 +1,7 @@
-// Simple single-workspace UI. No login, tokens, or user accounts.
+// Enterprise RAG AI frontend with Cognito Auth + collapsible sidebar
 const $ = id => document.getElementById(id);
 
-// Single-workspace conversation identifier, not an authentication token.
+// Conversation identifier stored per browser tab session.
 let conversationId = sessionStorage.getItem('Enterprise_RAG_conversation_id') || crypto.randomUUID();
 sessionStorage.setItem('Enterprise_RAG_conversation_id', conversationId);
 
@@ -416,4 +416,29 @@ async function loadApprovals() {
     root.textContent = `Unable to load approvals: ${e.message}. Check /api/approvals and your Uvicorn terminal.`;
     console.error('Approvals loading failed:', e);
   }
+}
+
+// ChatGPT-style collapsible sidebar toggle
+const appShell = $('appShell');
+const sidebarOpenBtn = $('sidebarOpenBtn');
+const sidebarCloseBtn = $('sidebarCloseBtn');
+
+function setSidebarCollapsed(collapsed) {
+  if (!appShell) return;
+  appShell.classList.toggle('sidebar-collapsed', collapsed);
+  localStorage.setItem('Enterprise_RAG_sidebar_collapsed', collapsed ? '1' : '0');
+}
+
+if (appShell) {
+  // Default to collapsed ('1') until user clicks to open
+  const savedState = localStorage.getItem('Enterprise_RAG_sidebar_collapsed');
+  setSidebarCollapsed(savedState === null ? true : savedState === '1');
+}
+
+if (sidebarOpenBtn) {
+  sidebarOpenBtn.onclick = () => setSidebarCollapsed(false);
+}
+
+if (sidebarCloseBtn) {
+  sidebarCloseBtn.onclick = () => setSidebarCollapsed(true);
 }

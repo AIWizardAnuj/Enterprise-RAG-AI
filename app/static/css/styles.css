@@ -800,3 +800,194 @@ main > header h1 {
   object-fit: cover;
   display: block;
 }
+.sidebar .nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  flex-shrink: 0;
+  font-size: 15px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+/* Slim ChatGPT-style icon rail when collapsed */
+.shell.sidebar-collapsed .sidebar {
+  width: 60px;
+  min-width: 60px;
+  padding-left: 8px;
+  padding-right: 8px;
+  opacity: 1;
+  pointer-events: auto;
+  align-items: center;
+}
+
+.shell.sidebar-collapsed .nav-label,
+.shell.sidebar-collapsed #sidebarCloseBtn {
+  display: none;
+}
+
+.shell.sidebar-collapsed .sidebar-top {
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.shell.sidebar-collapsed .nav {
+  justify-content: center;
+  padding: 10px;
+  width: 42px;
+  height: 42px;
+}
+
+.shell.sidebar-collapsed .sidebar-auth {
+  width: 100%;
+  align-items: center;
+}
+
+.shell.sidebar-collapsed .sidebar-auth .auth-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shell.sidebar-collapsed .user-profile {
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  justify-content: center;
+}
+
+.shell:not(.sidebar-collapsed) #sidebarOpenBtn {
+  display: none;
+}
+/* Fix toggle button position on the top-right edge of the sidebar */
+.sidebar-top {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.sidebar-top .logo {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sidebar-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e5e7eb;
+  cursor: pointer;
+}
+
+.sidebar-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+/* Smooth ChatGPT-style slide-in / slide-out animation */
+.sidebar {
+  width: 260px;
+  min-width: 260px;
+  overflow: hidden;
+  transition:
+    width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    min-width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    padding 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: width, min-width, padding;
+}
+
+.sidebar .nav-label {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 200px;
+  opacity: 1;
+  transition:
+    opacity 0.18s ease,
+    max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar .user-meta.nav-label {
+  display: flex;
+  flex-direction: column;
+}
+
+.shell.sidebar-collapsed .sidebar {
+  width: 60px;
+  min-width: 60px;
+  padding-left: 8px;
+  padding-right: 8px;
+  align-items: center;
+}
+
+.shell.sidebar-collapsed .sidebar .nav-label {
+  opacity: 0;
+  max-width: 0;
+  pointer-events: none;
+}
+
+.shell.sidebar-collapsed .sidebar .nav {
+  justify-content: center;
+  padding: 10px;
+  width: 42px;
+  height: 42px;
+  gap: 0;
+}
+
+.shell.sidebar-collapsed .sidebar-top {
+  justify-content: center;
+}
+
+.shell.sidebar-collapsed #sidebarCloseBtn {
+  opacity: 0;
+  width: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s ease, width 0.2s ease;
+}
+
+/* Smooth fade-in for the expand button in the header */
+#sidebarOpenBtn {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.shell:not(.sidebar-collapsed) #sidebarOpenBtn {
+  opacity: 0;
+  width: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  pointer-events: none;
+}

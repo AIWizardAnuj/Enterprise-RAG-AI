@@ -4,46 +4,80 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Enterprise | RAG AI Knowledge</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=chat-scroll-3">
+  <link rel="stylesheet" href="/static/css/styles.css?v=rail-1">
 </head>
 <body>
-  <div class="shell">
-    <aside class="sidebar">
-      <div class="logo">✦ <span>Enterprise RAG</span><small>AI</small></div>
-      <div class="eyebrow">WORKSPACE</div>
-      <button class="nav active" id="chatTab">◈ &nbsp; Knowledge chat</button>
-      <button class="nav" id="docsTab">▤ &nbsp; Documents</button>
-      <button class="nav" id="approvalTab">✓ &nbsp; Approvals</button>
-      <button class="nav" id="adminTab">◫ &nbsp; Metrics</button>
+  <div class="shell" id="appShell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="logo">
+          <span class="logo-icon">✦</span>
+          <span class="nav-label">Enterprise RAG <small>AI</small></span>
+        </div>
+        <button type="button" class="sidebar-toggle-btn" id="sidebarCloseBtn" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="eyebrow nav-label">WORKSPACE</div>
+      <button class="nav active" id="chatTab" title="Knowledge chat">
+        <span class="nav-icon">◈</span><span class="nav-label">Knowledge chat</span>
+      </button>
+      <button class="nav" id="docsTab" title="Documents">
+        <span class="nav-icon">▤</span><span class="nav-label">Documents</span>
+      </button>
+      <button class="nav" id="approvalTab" title="Approvals">
+        <span class="nav-icon">✓</span><span class="nav-label">Approvals</span>
+      </button>
+      <button class="nav" id="adminTab" title="Metrics">
+        <span class="nav-icon">◫</span><span class="nav-label">Metrics</span>
+      </button>
 
       <div class="sidebar-auth">
         <!-- Shown when logged out -->
         <div id="authLoggedOut" class="auth-stack">
-          <button type="button" class="auth-btn primary" onclick="signInWithGoogle()">Continue with Google</button>
-          <button type="button" class="auth-btn" onclick="signIn()">Sign in with Email</button>
+          <button type="button" class="auth-btn primary" onclick="signInWithGoogle()" title="Continue with Google">
+            <span class="nav-icon">G</span><span class="nav-label">Continue with Google</span>
+          </button>
+          <button type="button" class="auth-btn" onclick="signIn()" title="Sign in with Email">
+            <span class="nav-icon">✉</span><span class="nav-label">Sign in with Email</span>
+          </button>
         </div>
 
         <!-- Shown when logged in -->
         <div id="authLoggedIn" class="auth-stack" style="display:none;">
-          <div class="user-profile">
+          <div class="user-profile" title="Account">
             <div class="user-avatar" id="userAvatar">U</div>
-            <div class="user-meta">
+            <div class="user-meta nav-label">
               <div class="user-name" id="userName">User</div>
               <div class="user-email" id="userEmail">user@example.com</div>
             </div>
           </div>
-          <button type="button" class="auth-btn subtle" onclick="signOut()">Sign out</button>
+          <button type="button" class="auth-btn subtle" onclick="signOut()" title="Sign out">
+            <span class="nav-icon">↪</span><span class="nav-label">Sign out</span>
+          </button>
         </div>
 
-        <div class="sidebottom">Multi-tenant · Cognito Auth</div>
+        <div class="sidebottom nav-label">Multi-tenant · Cognito Auth</div>
       </div>
     </aside>
 
     <main>
       <header>
-        <div>
-          <span class="eyebrow">YOUR WORKSPACE / KNOWLEDGE</span>
-          <h1 id="heading">Ask your organization's knowledge</h1>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button type="button" class="sidebar-toggle-btn" id="sidebarOpenBtn" title="Expand sidebar" aria-label="Expand sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+            </svg>
+          </button>
+          <div>
+            <span class="eyebrow">YOUR WORKSPACE / KNOWLEDGE</span>
+            <h1 id="heading">Ask your organization's knowledge</h1>
+          </div>
         </div>
         <div class="pill">● AWS-powered</div>
       </header>
@@ -101,7 +135,7 @@
     </main>
   </div>
 
-  <script src="/static/auth.js?v=cognito-2"></script>
-  <script src="/static/js/app.js?v=chat-scroll-1"></script>
+  <script src="/static/auth.js?v=cognito-3"></script>
+  <script src="/static/js/app.js?v=chat-scroll-2"></script>
 </body>
 </html>
