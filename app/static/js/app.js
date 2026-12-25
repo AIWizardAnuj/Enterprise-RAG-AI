@@ -29,7 +29,7 @@ const toast = msg => {
 };
 
 const api = async (path, options = {}) => {
-  const res = await fetch(path, {
+  const res = await authFetch(path, {
     ...options,
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
   });
@@ -128,7 +128,7 @@ async function streamChat({
   onDone,
   onError
 }) {
-  const res = await fetch('/api/chat/stream', {
+  const res = await authFetch('/api/chat/stream', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

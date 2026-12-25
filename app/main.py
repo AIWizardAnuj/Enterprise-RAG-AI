@@ -18,7 +18,8 @@ initialize()
 # Redis Caching
 from app.cache import get_cached_answer, set_cached_answer, bump_tenant_version
 
-from app.demo_context import principal, Principal
+from app.demo_context import Principal
+from app.auth import cognito_principal as principal
 from app.aws import client, embed, answer_stream
 from app.config import settings
 from app.db import connection, audit
@@ -129,6 +130,15 @@ def ready():
         return {'status': 'ready'}
     except Exception as exc:
         raise HTTPException(503, 'Database unavailable') from exc
+
+@app.get('/api/me')
+def me(p: Principal = Depends(principal)):
+    return {
+        'subject': p.subject,
+        'tenant': p.tenant,
+        'groups': list(p.groups),
+        'admin': p.admin,
+    }
 
 
 @app.post('/api/documents/uploads')
