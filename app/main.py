@@ -93,12 +93,12 @@ def get_small_talk_reply(query: str) -> Optional[str]:
         return None
     lower = text.lower()
     if any(w in lower for w in ("thank", "thx", "ty")):
-        return "You're welcome! Let me know if you have any other questions about your knowledge base."
+        return "You're welcome to Aptiv! Let me know if you have any other questions about aptiv knowledge base."
     if any(w in lower for w in ("bye", "goodbye", "see you")):
         return "Goodbye! Feel free to come back anytime."
     if any(w in lower for w in ("ok", "okay", "cool", "great", "awesome", "got it")):
         return "Glad to help! Ask another question whenever you're ready."
-    return "Hi! Ask me anything about your uploaded organization documents."
+    return "Hi! Ask me anything about Aptiv. I have given limited knowledgebase."
 
 
 def _sse(event: str, data: dict) -> str:
