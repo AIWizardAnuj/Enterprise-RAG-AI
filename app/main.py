@@ -98,7 +98,7 @@ def get_small_talk_reply(query: str) -> Optional[str]:
         return "Goodbye! Feel free to come back anytime."
     if any(w in lower for w in ("ok", "okay", "cool", "great", "awesome", "got it")):
         return "Glad to help! Ask another question whenever you're ready."
-    return "Hi! Ask me anything about Aptiv. I have given limited knowledgebase."
+    return "Hi! Ask me anything about Aptiv. I have limited knowledgebase."
 
 
 def _sse(event: str, data: dict) -> str:
